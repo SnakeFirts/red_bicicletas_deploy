@@ -1,26 +1,34 @@
-# Red de Bicicletas: OAuth, despliegue en Heroku y monitoreo
+# Red de Bicicletas: OAuth, despliegue en Render y monitoreo
 
 Aplicación Node.js + Express + MongoDB que muestra en un mapa de Tegucigalpa las bicicletas de una red. Continúa el proyecto [`red_bicicletas_auth`](https://github.com/SnakeFirts/red_bicicletas_auth) (que a su vez sigue a [`red_bicicletas_mongo`](https://github.com/SnakeFirts/red_bicicletas_mongo)) y le agrega:
 
 - **Login con Google** (OAuth 2.0) en la web y **validación del token de Facebook** en la API.
-- **Despliegue en Heroku** con **MongoDB Atlas** en producción y Mongo local en desarrollo.
-- **Correo por SendGrid** en producción y por Ethereal en local.
+- **Despliegue en Render** con **MongoDB Atlas** en producción y Mongo local en desarrollo.
+- **Correo por SendGrid** en producción (preparado, no probado; ver más abajo) y por Ethereal en local.
 - **Monitoreo con New Relic**.
+
 Ya incluía: registro con verificación por correo, login con Passport (estrategia local), recuperación de contraseña y API REST protegida con JWT.
 
-**Estado del despliegue:** el proyecto está preparado para Heroku y MongoDB Atlas (`Procfile`, variables de entorno y guía más abajo), pero en esta entrega **no se publicó**: se ejecuta y se prueba en local.
+## Estado del despliegue
+
+- **App publicada en Render** (plan gratuito): https://TU-APP.onrender.com
+- **Base de datos en MongoDB Atlas** (cluster M0 gratuito, base `red_bicicletas`).
+- **New Relic activo**: la app aparece en New Relic como `red-bicicletas`.
+- **No se usó Heroku** porque ya no tiene plan gratuito. Render hace el mismo trabajo (variables de entorno, deploy desde GitHub, logs), así que el resto de la consigna se hizo igual.
+- **SendGrid no se pudo probar.** Creé la cuenta, pero SendGrid rechazó su activación en la revisión de cuentas nuevas (el correo de rechazo no explica el motivo), así que no pude generar una API key. El código sí está preparado: `config/mailer.js` usa SMTP cuando existe `MAIL_HOST`, y con `MAIL_HOST=smtp.sendgrid.net` saldría por SendGrid. Como en Render no definí `MAIL_HOST`, en producción los correos salen por Ethereal igual que en local: no llegan a una bandeja real y el link de vista previa aparece en los logs de Render. El usuario de prueba del seed ya está verificado, así que se puede entrar sin correo.
+- Con el plan gratuito de Render, si la app lleva un rato sin visitas, la primera petición puede tardar cerca de un minuto en responder.
 
 ## Tecnologías
 
-Node.js 22, Express 4, Pug, MongoDB (local y Atlas) y Mongoose, Passport (`passport-local`, `passport-google-oauth20`, `passport-facebook-token`), `express-session` con `connect-mongo`, `bcrypt`, `jsonwebtoken`, Nodemailer (Ethereal y SendGrid), New Relic, Helmet, `express-rate-limit`, Leaflet y OpenStreetMap, Jasmine, Postman, Heroku.
+Node.js 22, Express 4, Pug, MongoDB (local y Atlas) y Mongoose, Passport (`passport-local`, `passport-google-oauth20`, `passport-facebook-token`), `express-session` con `connect-mongo`, `bcrypt`, `jsonwebtoken`, Nodemailer (Ethereal y SendGrid), New Relic, Helmet, `express-rate-limit`, Leaflet y OpenStreetMap, Jasmine, Postman, Render.
 
 ## Cómo correrlo
 
 Requisitos: Node 22 y MongoDB corriendo en local (en macOS: `brew services start mongodb-community`).
 
 ```bash
-git clone https://github.com/SnakeFirts/NOMBRE-DE-ESTE-REPO.git
-cd NOMBRE-DE-ESTE-REPO
+git clone https://github.com/SnakeFirts/red_bicicletas_deploy.git
+cd red_bicicletas_deploy
 npm install
 cp .env.example .env
 ```
@@ -45,16 +53,16 @@ En local `MAIL_HOST` queda vacío: los correos se envían a una cuenta de prueba
 
 | # | Requisito | Dónde |
 |---|-----------|-------|
-| 1 | App publicada en Heroku | **No desplegada en esta entrega.** Preparada: `Procfile`, `engines` y la guía [Despliegue en Heroku](#despliegue-en-heroku) |
-| 2 | Usuario creado en Mongo, visto en Compass | Modelo en `models/usuario.js`; el usuario se ve en Compass sobre el Mongo local |
-| 3 | Variables `NODE_ENV=production` y `MONGO_URI` (cadena de Mongo Atlas) | Se leen en `config/index.js`; documentadas en `.env.example` y en [Variables de entorno](#variables-de-entorno). Sin Atlas ni Heroku en esta entrega |
+| 1 | App publicada | Publicada en **Render** (en lugar de Heroku, que ya no es gratuito): https://TU-APP.onrender.com |
+| 2 | Usuario creado en Mongo, visto en el visor | Modelo en `models/usuario.js`. El usuario se ve en el visor web de Atlas (producción) y en Compass (local) |
+| 3 | Variables `NODE_ENV=production` y `MONGO_URI` (cadena de Mongo Atlas) | Configuradas en *Environment* de Render. Se leen en `config/index.js`; documentadas en `.env.example` y en [Variables de entorno](#variables-de-entorno) |
 | 4 | Mongo local usado correctamente | `MONGO_URI` por defecto en `config/index.js` y `.env.example`; los tests usan `testdb` |
-| 5 | Al desplegar en Heroku la app productiva usa Atlas | Preparado: en producción la app usa lo que diga `MONGO_URI`; `bin/www` imprime el host sin credenciales. No desplegado |
+| 5 | Al desplegar, la app productiva usa Atlas | Verificado: el log de Render muestra `Conectado a MongoDB: mongodb+srv://***@cluster0.../red_bicicletas`. `bin/www` imprime el host sin credenciales |
 | 6 | En local los correos siguen saliendo por Ethereal | `config/mailer.js` (sin `MAIL_HOST` usa Ethereal) |
-| 7 | En producción los correos salen por SendGrid | Preparado: `config/mailer.js` usa SMTP cuando hay `MAIL_HOST` (con `smtp.sendgrid.net` sale por SendGrid). No probado contra SendGrid real |
-| 8 | Método `findOneOrCreateByGoogle` en el modelo de usuario | `models/usuario.js`; estrategia en `config/passport.js`; rutas en `routes/auth.js` |
-| 9 | Validación del token de Facebook | `passport-facebook-token` en `config/passport.js`; ruta `POST /api/auth/facebook_token` |
-| 10 | `require('newrelic')` en `app.js` | Primera línea de `app.js`; configuración en `newrelic.js` |
+| 7 | En producción los correos salen por SendGrid | **No probado**: SendGrid rechazó la activación de mi cuenta. Preparado en `config/mailer.js` (usa SMTP cuando hay `MAIL_HOST`). Ver [Correo por SendGrid](#correo-por-sendgrid) |
+| 8 | Método `findOneOrCreateByGoogle` en el modelo de usuario | `models/usuario.js`; estrategia en `config/passport.js`; rutas en `routes/auth.js`. Cubierto por tests; no lo probé con credenciales reales de Google |
+| 9 | Validación del token de Facebook | `passport-facebook-token` en `config/passport.js`; ruta `POST /api/auth/facebook_token`. Cubierto por tests; no lo probé con una app real de Facebook |
+| 10 | `require('newrelic')` en `app.js` | Primera línea de `app.js`; configuración en `newrelic.js`. Verificado: la app aparece en New Relic |
 
 Del módulo anterior se mantienen: modelo `Usuario` y `Token`, email de bienvenida con link de verificación, vistas de login y recuperación, `serializeUser`/`deserializeUser`, redirección al login sin sesión y API de bicicletas con JWT.
 
@@ -98,45 +106,45 @@ En `postman/red_bicicletas_auth.postman_collection.json` hay una colección list
 
 ## Variables de entorno
 
-| Variable | Local | Heroku (Config Vars) |
+| Variable | Local | Render (Environment) |
 |---|---|---|
 | `NODE_ENV` | `development` | `production` |
-| `MONGO_URI` | `mongodb://127.0.0.1:27017/red_bicicletas` | cadena `mongodb+srv://...` de Atlas |
-| `BASE_URL` | `http://localhost:3000` | `https://TU-APP.herokuapp.com` |
+| `MONGO_URI` | `mongodb://127.0.0.1:27017/red_bicicletas` | cadena `mongodb+srv://...` de Atlas, **con `/red_bicicletas` antes del `?`** |
+| `BASE_URL` | `http://localhost:3000` | `https://TU-APP.onrender.com` (sin `/` al final) |
 | `SESSION_SECRET`, `JWT_SECRET` | 32+ caracteres (o se genera uno temporal) | 32+ caracteres, **obligatorios**: sin ellos la app no arranca |
-| `MAIL_HOST`, `MAIL_PORT`, `MAIL_USER`, `MAIL_PASS`, `MAIL_FROM` | vacíos (usa Ethereal) | los de SendGrid |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | opcionales | credenciales OAuth de Google |
-| `FACEBOOK_APP_ID`, `FACEBOOK_APP_SECRET` | opcionales | credenciales de la app de Facebook |
-| `NEW_RELIC_LICENSE_KEY`, `NEW_RELIC_APP_NAME` | no se usan (agente apagado) | licencia y nombre en New Relic |
+| `MAIL_HOST`, `MAIL_PORT`, `MAIL_USER`, `MAIL_PASS`, `MAIL_FROM` | vacíos (usa Ethereal) | vacíos en mi despliegue (SendGrid no se pudo activar) |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | opcionales | no configuradas en mi despliegue |
+| `FACEBOOK_APP_ID`, `FACEBOOK_APP_SECRET` | opcionales | no configuradas en mi despliegue |
+| `NEW_RELIC_LICENSE_KEY`, `NEW_RELIC_APP_NAME` | no se usan (agente apagado) | licencia y nombre (`red-bicicletas`) |
 
-## Despliegue en Heroku
+## Despliegue en Render
 
-1. **MongoDB Atlas.** Crear un cluster, un usuario de base de datos y, en *Network Access*, permitir `0.0.0.0/0` (Heroku no tiene IP fija). Copiar la cadena de conexión y poner el nombre de la base antes del `?`, por ejemplo `.../red_bicicletas?retryWrites=true&w=majority`.
-2. **Crear la app** (con la CLI de Heroku o desde el panel):
+1. **MongoDB Atlas.** Crear un cluster gratuito (M0), un usuario de base de datos (*Database Access*) y, en *Network Access*, permitir `0.0.0.0/0` (Render gratuito no tiene IP fija). Copiar la cadena de conexión y poner el nombre de la base antes del `?`, por ejemplo `.../red_bicicletas?retryWrites=true&w=majority`.
+2. **Crear los datos de prueba en Atlas** desde mi computadora, apuntando el seed a Atlas:
 ```bash
-heroku login
-heroku create nombre-de-tu-app
+MONGO_URI="mongodb+srv://USUARIO:CLAVE@cluster0.xxxxx.mongodb.net/red_bicicletas?retryWrites=true&w=majority" \
+  SEED_EMAIL=correo@ejemplo.com SEED_PASSWORD="una-clave-de-8-o-mas" npm run seed
 ```
-3. **Config Vars** (panel: *Settings → Reveal Config Vars*; o por CLI):
-```bash
-heroku config:set NODE_ENV=production \
-  MONGO_URI="mongodb+srv://USUARIO:CLAVE@cluster.mongodb.net/red_bicicletas?retryWrites=true&w=majority" \
-  BASE_URL=https://nombre-de-tu-app.herokuapp.com \
-  SESSION_SECRET=$(node -e "console.log(require('crypto').randomBytes(32).toString('hex'))") \
-  JWT_SECRET=$(node -e "console.log(require('crypto').randomBytes(32).toString('hex'))")
-```
-4. **Desplegar.** Opción A, por CLI: `git push heroku main`. Opción B, desde GitHub: en la pestaña *Deploy* de la app, *Connect to GitHub*, elegir este repositorio y *Deploy Branch* (se puede activar el despliegue automático).
-5. **Cargar datos de ejemplo** (opcional): `heroku run npm run seed`.
-6. **Ver los logs**: `heroku logs --tail`. Debe aparecer `Conectado a MongoDB: mongodb+srv://***@cluster...`.
-Heroku define `PORT` por su cuenta y el proyecto ya lo lee. En producción la app confía en el proxy de Heroku (`trust proxy`) y marca la cookie de sesión como `secure`.
+3. **Crear el servicio en Render**: *New → Web Service*, conectar este repositorio de GitHub, Build Command `npm install`, Start Command `npm start`, plan Free.
+4. **Variables** (*Environment*): `NODE_ENV=production`, `MONGO_URI`, `SESSION_SECRET` y `JWT_SECRET` (cada secreto generado con el comando de `crypto` de arriba). Cuando Render asigna la URL pública, agregar `BASE_URL` con esa URL y guardar (Render vuelve a desplegar solo).
+5. **Ver los logs** (pestaña *Logs*): debe aparecer `Conectado a MongoDB: mongodb+srv://***@cluster0...`.
+
+Render define `PORT` por su cuenta y el proyecto ya lo lee. En producción la app confía en el proxy (`trust proxy`) y marca la cookie de sesión como `secure`, algo que funciona porque Render sirve la app por HTTPS. Cada `git push` a `main` vuelve a desplegar la app.
+
+El `Procfile` quedó del plan original con Heroku. Render no lo usa (toma el Start Command que se configura en el panel), pero no estorba y sirve si se quisiera desplegar en Heroku.
 
 ### Correo por SendGrid
 
-En SendGrid: crear una API key con permiso *Mail Send* y verificar un remitente (*Sender Authentication*). Después:
+**Estado: no probado.** Creé una cuenta en SendGrid, pero la rechazaron en su revisión de cuentas nuevas y no pude obtener una API key. Los pasos de abajo son los que habría seguido.
 
-```bash
-heroku config:set MAIL_HOST=smtp.sendgrid.net MAIL_PORT=587 MAIL_USER=apikey \
-  MAIL_PASS="<API key>" MAIL_FROM="Red de Bicicletas <correo-verificado@ejemplo.com>"
+En SendGrid: crear una API key con permiso *Mail Send* y verificar un remitente (*Sender Authentication*). Después, en las variables de Render:
+
+```
+MAIL_HOST=smtp.sendgrid.net
+MAIL_PORT=587
+MAIL_USER=apikey
+MAIL_PASS=<API key>
+MAIL_FROM="Red de Bicicletas <correo-verificado@ejemplo.com>"
 ```
 
 No hay código específico de SendGrid: `config/mailer.js` usa SMTP cuando existe `MAIL_HOST` y Ethereal cuando no. Para comprobarlo, se registra un usuario con un email propio en la app publicada y llega el correo de verificación.
@@ -144,8 +152,9 @@ No hay código específico de SendGrid: `config/mailer.js` usa SMTP cuando exist
 ### Login con Google
 
 1. En [Google Cloud Console](https://console.cloud.google.com/) → *APIs y servicios* → *Pantalla de consentimiento de OAuth* (tipo externo; mientras esté en modo prueba hay que agregar los correos que van a entrar).
-2. *Credenciales* → *Crear credenciales* → *ID de cliente de OAuth* (aplicación web). En *URI de redireccionamiento autorizados* agregar **las dos**: `http://localhost:3000/auth/google/callback` y `https://nombre-de-tu-app.herokuapp.com/auth/google/callback`.
-3. Guardar `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET` en `.env` y en las Config Vars. Con ellos, el login muestra el botón *Continuar con Google*.
+2. *Credenciales* → *Crear credenciales* → *ID de cliente de OAuth* (aplicación web). En *URI de redireccionamiento autorizados* agregar **las dos**: `http://localhost:3000/auth/google/callback` y `https://TU-APP.onrender.com/auth/google/callback`.
+3. Guardar `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET` en `.env` y en las variables de Render. Con ellos, el login muestra el botón *Continuar con Google*.
+
 `Usuario.findOneOrCreateByGoogle(profile)` busca por `googleId`; si no existe lo enlaza con una cuenta del mismo email y, si tampoco hay, crea una ya verificada y sin contraseña. Si la cuenta local del mismo email nunca se había verificado, se le borra la contraseña al enlazarla: pudo registrarla otra persona.
 
 ### Token de Facebook en la API
@@ -154,13 +163,15 @@ No hay código específico de SendGrid: `config/mailer.js` usa SMTP cuando exist
 
 ### Monitoreo con New Relic
 
-`require('newrelic')` es la primera línea de `app.js` (tiene que cargarse antes que el resto para poder instrumentarlo). `newrelic.js` solo activa el agente con `NODE_ENV=production`, lee la licencia de `NEW_RELIC_LICENSE_KEY` y no envía las cabeceras con cookies ni tokens. En producción sin licencia el agente se apaga solo y deja un error en el log; la app sigue funcionando.
+`require('newrelic')` es la primera línea de `app.js` (tiene que cargarse antes que el resto para poder instrumentarlo). `newrelic.js` solo activa el agente con `NODE_ENV=production`, lee la licencia de `NEW_RELIC_LICENSE_KEY` y no envía las cabeceras con cookies ni tokens. En producción sin licencia el agente no arranca y deja un error en el log; la app sigue funcionando.
+
+Para activarlo: crear una cuenta gratuita en New Relic, copiar la clave de tipo **INGEST - LICENSE** (la *Key*, no el *Key ID*) y guardarla en Render como `NEW_RELIC_LICENSE_KEY`, junto con `NEW_RELIC_APP_NAME=red-bicicletas`. Pasados unos minutos la app aparece en *APM & Services*.
 
 ## Estructura
 
 ```
 app.js                 New Relic, middlewares, sesión, Passport y rutas
-Procfile               Comando de arranque en Heroku
+Procfile               Comando de arranque (lo usa Heroku; Render usa su Start Command)
 newrelic.js            Configuración del agente de New Relic
 bin/www                Conexión a MongoDB (local o Atlas) y arranque del servidor
 config/                Variables de entorno, Passport (local, Google, Facebook) y envío de correo
@@ -189,6 +200,7 @@ postman/               Colección de Postman
 - **Login social sin romper lo anterior.** `password` solo es obligatorio si la cuenta no tiene `googleId` ni `facebookId`, y `validPassword` devuelve `false` en cuentas sin contraseña. Las estrategias de Google y Facebook se registran solo si hay credenciales, y sus rutas responden 404 o 501 si no.
 - **OAuth con `state`.** La estrategia de Google usa `state: true`, un valor aleatorio guardado en la sesión que protege el callback contra CSRF.
 - **Configuración centralizada** en `config/index.js`. En producción los secretos son obligatorios; en desarrollo se genera uno temporal y se avisa por consola.
+
 ## Problemas que aparecieron
 
 - **`MongoStore.create is not a function`.** La versión 6 de `connect-mongo` exporta la clase con nombre. Hubo que cambiar `require('connect-mongo')` por `const { MongoStore } = require('connect-mongo')`. Los tests no lo detectaron porque en modo test las sesiones usan memoria en vez de MongoDB.
@@ -197,6 +209,10 @@ postman/               Colección de Postman
 - **El mapa dejaba de cargar con JWT.** El mapa llamaba a `/api/bicicletas`, que ahora exige token. Se movió a una ruta propia con sesión.
 - **La URI de Mongo ya no se imprime completa.** En Atlas lleva usuario y contraseña; `bin/www` oculta esa parte antes de escribir en el log.
 - **Al borrar la contraseña de una cuenta enlazada, bcrypt fallaba** (`data and salt arguments required`): el hook `pre('save')` intentaba hashear `undefined`. Lo encontró el test de enlace de cuentas; ahora solo hashea si hay contraseña.
+- **Login fallaba en Render con el usuario correcto.** La `MONGO_URI` de Render terminaba en `.mongodb.net/` sin el nombre de la base, así que la app se conectaba a la base `test`, donde no existía el usuario (el seed lo había creado en `red_bicicletas`). Se arregló agregando `/red_bicicletas` antes del `?`. Se descubrió porque el log mostraba la base a la que se conectaba.
+- **New Relic respondía 401.** Había copiado el *Key ID* en vez de la *Key* de tipo INGEST - LICENSE. Con la clave correcta el agente se conectó.
+- **SendGrid rechazó la cuenta.** El correo de SendGrid dice que no pueden dar los detalles de su revisión, así que no pude probar el envío en producción (ver [Estado del despliegue](#estado-del-despliegue)).
+
 ## Tests
 
 ```bash
