@@ -1,0 +1,10 @@
+extends layout
+
+block content
+  main.auth
+    section.tarjeta.centrado
+      .icono-grande(aria-hidden='true')= icono
+      h1= encabezado
+      p.sub= texto
+      if enlace
+        a.btn(href=enlace.href)= enlace.texto

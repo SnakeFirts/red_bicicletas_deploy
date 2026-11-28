@@ -1,0 +1,17 @@
+extends layout
+
+block content
+  main.auth
+    section.tarjeta
+      h1 Nueva contraseña
+      p.sub Elige una contraseña que no uses en otro sitio.
+      if error
+        .alerta.alerta-error(role='alert')= error
+      form(method='post', action='/reset-password/' + token, novalidate)
+        input(type='hidden', name='_csrf', value=csrfToken)
+        label Nueva contraseña
+          input.campo(type='password', name='password', autocomplete='new-password', minlength='8', maxlength='72', required, autofocus)
+          small Mínimo 8 caracteres.
+        label Repite la contraseña
+          input.campo(type='password', name='confirmacion', autocomplete='new-password', required)
+        button.btn.btn-ancho(type='submit') Guardar contraseña

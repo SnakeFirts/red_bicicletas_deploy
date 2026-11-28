@@ -1,0 +1,25 @@
+extends layout
+
+block content
+  main.auth
+    section.tarjeta
+      h1 Iniciar sesión
+      p.sub Accede para ver y administrar las bicicletas.
+      if error
+        .alerta.alerta-error(role='alert')= error
+        if noVerificado
+          p.nota ¿No te llegó el correo? 
+            a(href='/token/resend') Reenviar verificación
+      form(method='post', action='/login', novalidate)
+        input(type='hidden', name='_csrf', value=csrfToken)
+        label Email
+          input.campo(type='email', name='email', value=email, autocomplete='username', required, autofocus)
+        label Contraseña
+          input.campo(type='password', name='password', autocomplete='current-password', required)
+        button.btn.btn-ancho(type='submit') Entrar
+      if googleActivo
+        .separador o
+        a.btn.btn-fantasma.btn-ancho(href='/auth/google') Continuar con Google
+      .enlaces
+        a(href='/forgot-password') Olvidé mi contraseña
+        a(href='/registro') Crear una cuenta

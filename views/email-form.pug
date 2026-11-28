@@ -1,0 +1,14 @@
+extends layout
+
+block content
+  main.auth
+    section.tarjeta
+      h1= encabezado
+      p.sub= texto
+      form(method='post', action=accion, novalidate)
+        input(type='hidden', name='_csrf', value=csrfToken)
+        label Email
+          input.campo(type='email', name='email', autocomplete='email', required, autofocus)
+        button.btn.btn-ancho(type='submit')= boton
+      .enlaces
+        a(href='/login') Volver al login

@@ -1,0 +1,10 @@
+extends layout
+
+block content
+  main.auth
+    section.tarjeta.centrado
+      .icono-grande.codigo= status
+      h1= message
+      a.btn(href='/') Volver al inicio
+      if detalle
+        pre.traza= detalle

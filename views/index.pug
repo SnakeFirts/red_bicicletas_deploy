@@ -1,0 +1,38 @@
+extends layout
+
+block content
+  main.app
+    #main_map(role='application', aria-label='Mapa de bicicletas')
+    aside.panel
+      .panel-cabecera
+        h2 Bicicletas
+        span#contador.pastilla 0
+      input#buscar.campo(type='search', placeholder='Buscar por color, modelo o código', aria-label='Buscar bicicletas')
+      ul#lista_bicis
+      p#vacio.nota(hidden) Aún no hay bicicletas. Agrega la primera con el formulario.
+      details.nueva(open)
+        summary Agregar bicicleta
+        form#form_bici(autocomplete='off')
+          label Color
+            select#f_color.campo(required)
+              each c in ['rojo','azul','verde','negro','blanco','amarillo','naranja','morado','gris','rosa']
+                option(value=c)= c
+          label Modelo
+            select#f_modelo.campo(required)
+              each m in ['urbana','montaña','ruta','eléctrica','plegable']
+                option(value=m)= m
+          .fila
+            label Latitud
+              input#f_lat.campo(type='text', readonly, required, placeholder='—')
+            label Longitud
+              input#f_lng.campo(type='text', readonly, required, placeholder='—')
+          p.nota Haz clic en el mapa para elegir la ubicación.
+          button.btn.btn-ancho(type='submit') Guardar bicicleta
+          p#msg_form.nota(role='status')
+
+block scripts
+  script(src='/vendor/leaflet/leaflet.js')
+  script(src='/javascripts/mapa.js')
+
+block estilos
+  link(rel='stylesheet', href='/vendor/leaflet/leaflet.css')

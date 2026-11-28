@@ -1,0 +1,26 @@
+extends layout
+
+block content
+  main.auth
+    section.tarjeta
+      h1 Crear cuenta
+      p.sub Te enviaremos un correo para verificarla.
+      if errores
+        .alerta.alerta-error(role='alert')
+          ul
+            each e in errores
+              li= e
+      form(method='post', action='/registro', novalidate)
+        input(type='hidden', name='_csrf', value=csrfToken)
+        label Nombre
+          input.campo(type='text', name='nombre', value=nombre, autocomplete='name', required, maxlength='60')
+        label Email
+          input.campo(type='email', name='email', value=email, autocomplete='email', required)
+        label Contraseña
+          input.campo(type='password', name='password', autocomplete='new-password', minlength='8', maxlength='72', required)
+          small Mínimo 8 caracteres.
+        label Repite la contraseña
+          input.campo(type='password', name='confirmacion', autocomplete='new-password', required)
+        button.btn.btn-ancho(type='submit') Registrarme
+      .enlaces
+        a(href='/login') Ya tengo cuenta
